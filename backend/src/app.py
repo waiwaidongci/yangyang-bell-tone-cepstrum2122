@@ -13,7 +13,7 @@ from src.enums import Role
 from src.errors import configure_errors
 from src.middleware import limit_body, request_context
 from src.models import audit
-from src.routes import auth, datasets, reviews, runs
+from src.routes import auth, datasets, labels, reviews, runs
 from src.security import require
 
 
@@ -39,7 +39,7 @@ app = FastAPI(title=contract.TITLE, description=contract.WORKFLOW, version="1.0.
 configure_errors(app)
 app.middleware("http")(limit_body)
 app.middleware("http")(request_context)
-for router in (auth.router, datasets.router, runs.router, reviews.router):
+for router in (auth.router, datasets.router, runs.router, reviews.router, labels.router):
     app.include_router(router, prefix="/api")
 
 
@@ -60,6 +60,19 @@ def workflow():
         "observation": contract.Observation.model_json_schema(),
         "parameters": contract.Parameters.model_json_schema(),
         "handoff_rule": contract.RULE, "handoff_route": "/api/runs/{run_id}/release/bell-listening-cards",
+        "label_issuance": {
+            "resource": "/api/label-boxes",
+            "create": "POST /api/label-boxes (dataset_id + inventory counts, or inline rows/distances)",
+            "readback": "GET /api/label-boxes/{box_id}/evidence",
+            "plan": "GET /api/label-boxes/{box_id}/plan",
+            "claim": "POST /api/label-boxes/{box_id}/labels (Idempotency-Key retries reuse the label)",
+            "issue_forced": "POST /api/label-boxes/{box_id}/issue",
+            "receipt": "POST /api/label-boxes/{box_id}/receipts",
+            "inventory_correction": "PUT /api/label-boxes/{box_id}/inventory",
+            "rule": "A bell receives a label only when a full quota matching exists and every "
+                    "feasible matching assigns the same style; conflicting candidate groups are "
+                    "voided and recomputed independently.",
+        },
     }
 
 
